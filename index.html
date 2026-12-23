@@ -104,8 +104,8 @@ const PAGES=[
  [["st1","STALNO",["Ulje","Sol","Šećer","Mlijeko","Brašno","Tjestenina","Kava","Vrhnje za kuhanje","Paradajz sos","Grah u konzervi","Luk"]]],
  [["tu","TU I TAMO KUPITI",["Riža","Pesto - zeleni","Pesto - crveni","Tortilje","Kruh"]]],
  [["vp","VOĆE I POVRĆE",["Banane","Limun","Paprika","Paradajz"]],["vpn","VOĆE I POVRĆE - NEKAD",["Mrkva","Krastavac","Gljive","Batat","Tikvica"]]],
- [["pr","PROTEINI",["Jaja","Pileća prsa","Mljeveno meso"]],["prn","PROTEINI - NEKAD",["Neko meso","Salame","Hrenovke","Tofu"]]],
- [["ml","MLIJEČNI PROIZVODI",["Kiselo vrhnje","Sirni namaz","Voćni jogurt","Sir za tost"]],["mln","MLIJEČNI PROIZVODI - NEKAD",[]]]
+ [["pr","PROTEJINI",["Jaja","Pileća prsa","Mljeveno meso","Neko meso","Salame","Hrenovke","Tofu"]]],
+ [["ml","MLIJEČNI PROIZVODI",["Sirni namaz","Sir za tost"]],["mln","MLIJEČNI PROIZVODI - NEKAD",["Kiselo vrhnje","Voćni jogurt"]]]
 ];
 const KEY="shopping-lista-v1"+(CODE?":"+CODE:"");
 let S={list:[],done:{},extra:{},cats:[]};
@@ -114,7 +114,6 @@ if(window.claude?.hot?.data?.list)S=window.claude.hot.data;
 window.claude?.hot?.snapshot?.(()=>S);
 S.cats=S.cats||[];
 const allPages=()=>[...PAGES,...S.cats.map(([id,title])=>[[id,title,[]]])];
-if(S.extra.st2){S.extra.st1=[...(S.extra.st1||[]),...S.extra.st2];delete S.extra.st2}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushSoon()};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const pages=document.getElementById("pages"),nav=document.getElementById("nav"),party=document.getElementById("party"),toast=document.getElementById("toast");
@@ -146,7 +145,12 @@ function row(name,cls,mark,tap){
 }
 function box(id,title){const d=el("div","box");d.dataset.k=id;d.append(el("h2","",title));return d}
 
+// ukinute kategorije sele svoje namirnice; poziva se iz render() jer ih sync s drugog mobitela može vratiti
+function migrate(){
+  for(const [from,to] of [["st2","st1"],["prn","pr"]])if(S.extra[from]){S.extra[to]=[...new Set([...(S.extra[to]||[]),...S.extra[from]])];delete S.extra[from]}
+}
 function render(){
+  migrate();
   const first=el("div"),list=box("list","ZA KUPITI");
   S.list.forEach(n=>list.append(row(n,S.done[n]?"done":"",S.done[n]?"✓":"",()=>tick(n))));
   for(let i=S.list.length;i<8;i++){const r=el("div","row empty");r.append(el("span","dot"));list.append(r)}
