@@ -471,7 +471,17 @@ $("dellist").onclick=()=>{
 };
 editUI();render();check();shareUI();startSync();
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<script>
+if("serviceWorker" in navigator){
+  const sw=navigator.serviceWorker,had=!!sw.controller; // prva instalacija ne treba osvježavanje
+  sw.register("sw.js").then(r=>document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})}));
+  let due=false;
+  // ne prekidaj tipkanje ni otvoren prozor: tada se osvježi čim se aplikacija makne s ekrana
+  const reload=()=>{if(due&&(document.hidden||!document.querySelector("input:focus,dialog[open]"))){due=false;location.reload()}};
+  sw.addEventListener("controllerchange",()=>{if(had){due=true;reload()}});
+  document.addEventListener("visibilitychange",reload);
+}
+</script>
 <script>
 {const b=document.getElementById("install"),t=document.getElementById("ios");
 const app=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
