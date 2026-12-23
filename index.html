@@ -83,8 +83,9 @@ h1{font-family:'Bodoni Moda',Didot,serif;font-size:clamp(28px,9vw,40px);text-ali
 <style>#install{align-self:center;border:0;border-radius:99px;background:var(--ink);color:#fff;font:inherit;min-height:44px;padding:10px 20px;margin-top:8px}#ios{text-align:center;font-size:13px;padding:8px 16px 0}[hidden]{display:none!important}</style>
 <main id="pages"></main>
 <style>
-nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;padding:6px 0 10px}
-nav button{border:0;background:none;color:var(--ink);font-size:18px;width:44px;height:44px;cursor:pointer}
+nav{display:flex;align-self:center;width:224px;flex:none;overflow:hidden;padding:6px 0 10px}
+nav button{border:0;background:none;color:var(--ink);font-size:18px;flex:0 0 32px;height:44px;cursor:pointer}
+nav button.edge{transform:scale(.6)}
 #party{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;background:#fbd3dae6;text-align:center;font-size:22px;padding:24px;visibility:hidden;opacity:0;transition:opacity .2s var(--ease),visibility .2s}
 #party.show{visibility:visible;opacity:1}
 #toast{position:fixed;left:12px;right:12px;bottom:64px;max-width:456px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:4px 6px 4px 16px;border-radius:99px;background:var(--ink);color:#fff;font-size:14px;visibility:hidden;opacity:0;transform:translateY(8px);transition:opacity .2s var(--ease),transform .2s var(--ease),visibility .2s}
@@ -235,7 +236,15 @@ function add(id,n){
 
 const go=i=>pages.scrollTo({left:i*pages.clientWidth,behavior:"smooth"});
 const current=()=>Math.round(pages.scrollLeft/pages.clientWidth);
-function dots(){[...nav.children].forEach((b,i)=>{const on=i===current();b.textContent=on?"♥":"♡";on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")})}
+// vidi se 7 srca (nav = 7×32px); rubno je manje kad iza njega ima još
+function dots(){
+  const at=current(),n=nav.children.length,first=Math.max(0,Math.min(at-3,n-7));
+  [...nav.children].forEach((b,i)=>{
+    const on=i===at;b.textContent=on?"♥":"♡";on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");
+    b.classList.toggle("edge",(i===first&&first>0)||(i===first+6&&i<n-1));
+  });
+  nav.scrollTo({left:first*32,behavior:"smooth"});
+}
 pages.onscroll=dots;
 addEventListener("keydown",e=>{if(e.target.tagName!=="INPUT"&&/Arrow(Left|Right)/.test(e.key))go(current()+(e.key==="ArrowRight"?1:-1))});
 render();check();shareUI();startSync();
