@@ -35,6 +35,10 @@ h1{font-family:'Bodoni Moda',Didot,serif;font-size:clamp(28px,9vw,40px);text-ali
 .on .dot{background:var(--ink);color:#fff;animation:pop .3s}
 .done span:last-child{text-decoration:line-through;opacity:.45}
 .empty{cursor:default}
+.custom{display:flex}
+.del{flex:0 0 46px;border:0;border-bottom:1px solid #87002040;background:none;color:inherit;font-size:22px;cursor:pointer}
+.box h2{position:relative;padding:12px 46px;overflow-wrap:anywhere}
+.box h2 .del{position:absolute;right:0;top:0;bottom:0;width:46px;border:0}
 .add{display:flex;gap:8px;padding:8px 10px}
 .add input{flex:1;min-width:0;border:1px dashed var(--ink);border-radius:99px;padding:8px 14px;background:none;color:var(--ink);font:inherit;font-size:16px}
 .add button{flex:0 0 38px;border:0;border-radius:50%;background:var(--ink);color:#fff;font-size:22px;cursor:pointer}
@@ -43,12 +47,27 @@ h1{font-family:'Bodoni Moda',Didot,serif;font-size:clamp(28px,9vw,40px);text-ali
 </style>
 <h1>Shopping Lista</h1>
 <p id="sub">♡ HRANA ♡</p>
+<button id="share">♡ Podijeli listu</button>
+<dialog id="dlg" aria-label="Dijeljenje liste">
+ <div id="mine"><p>Kod ove liste</p><b id="code"></b><button id="copy" class="pill">Pošalji link</button></div>
+ <form id="join" class="add"><input id="joincode" maxlength="9" placeholder="upiši kod" aria-label="Kod liste" autocapitalize="characters" autocomplete="off"><button aria-label="Otvori listu">→</button></form>
+ <button id="make" class="pill"></button>
+ <p id="msg" role="status"></p>
+ <form method="dialog"><button class="pill">Zatvori</button></form>
+</dialog>
+<style>
+#share{align-self:center;border:0;background:none;color:inherit;font:inherit;font-size:13px;text-decoration:underline;padding:8px 12px;cursor:pointer}
+#dlg{margin:auto;width:min(92vw,360px);border:2px solid var(--ink);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;text-align:center;overflow-wrap:anywhere}
+#dlg::backdrop{background:#87002066}
+#code{display:block;font-size:30px;letter-spacing:.15em;margin:4px 0}
+.pill{border:0;border-radius:99px;background:var(--ink);color:#fff;font:inherit;padding:10px 20px;margin:6px 0;cursor:pointer}
+</style>
 <button id="install" hidden>⬇ Preuzmi aplikaciju</button>
 <p id="ios" hidden>U Safariju dodirni gumb za dijeljenje, pa „Dodaj na početni zaslon” ♡</p>
 <style>#install{align-self:center;border:0;border-radius:99px;background:var(--ink);color:#fff;font:inherit;padding:10px 20px;margin-top:8px}#ios{text-align:center;font-size:13px;padding:8px 16px 0}[hidden]{display:none!important}</style>
 <main id="pages"></main>
 <style>
-nav{display:flex;justify-content:center;align-items:center;gap:2px;padding:6px 0 10px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;padding:6px 0 10px}
 nav button{border:0;background:none;color:var(--ink);font-size:18px;width:34px;height:36px;cursor:pointer}
 #party{position:fixed;inset:0;display:none;place-items:center;background:#fbd3dae6;text-align:center;font-size:22px;padding:24px}
 #party.show{display:grid}
@@ -56,6 +75,8 @@ nav button{border:0;background:none;color:var(--ink);font-size:18px;width:34px;h
 </style>
 <nav id="nav" aria-label="Stranice"></nav>
 <div id="party" role="status"><div><b>💗</b>Bravo, sve je kupljeno!<br>Lista je opet prazna.</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" crossorigin="anonymous"></script>
+<script src="sync.js"></script>
 <script>
 const PAGES=[
  [["st1","STALNO",["Ulje","Sol","Šećer","Mlijeko","Brašno","Tjestenina","Kava","Vrhnje za kuhanje","Paradajz sos","Grah u konzervi","Luk"]]],
@@ -64,13 +85,15 @@ const PAGES=[
  [["pr","PROTEINI",["Jaja","Pileća prsa","Mljeveno meso"]],["prn","PROTEINI - NEKAD",["Neko meso","Salame","Hrenovke","Tofu"]]],
  [["ml","MLIJEČNI PROIZVODI",["Kiselo vrhnje","Sirni namaz","Voćni jogurt","Sir za tost"]],["mln","MLIJEČNI PROIZVODI - NEKAD",[]]]
 ];
-const KEY="shopping-lista-v1";
-let S={list:[],done:{},extra:{}};
+const KEY="shopping-lista-v1"+(CODE?":"+CODE:"");
+let S={list:[],done:{},extra:{},cats:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 if(window.claude?.hot?.data?.list)S=window.claude.hot.data;
 window.claude?.hot?.snapshot?.(()=>S);
+S.cats=S.cats||[];
+const allPages=()=>[...PAGES,...S.cats.map(([id,title])=>[[id,title,[]]])];
 if(S.extra.st2){S.extra.st1=[...(S.extra.st1||[]),...S.extra.st2];delete S.extra.st2}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushSoon()};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const pages=document.getElementById("pages"),nav=document.getElementById("nav"),party=document.getElementById("party");
 let timer;
@@ -82,31 +105,62 @@ function row(name,cls,mark,tap){
 function box(title){const d=el("div","box");d.append(el("h2","",title));return d}
 
 function render(){
+  // izmjena s drugog uređaja ne smije obrisati ono što se upravo tipka
+  const typing=pages.contains(document.activeElement)&&document.activeElement.tagName==="INPUT"?document.activeElement:null;
   const left=pages.scrollLeft,tops=[...pages.children].map(p=>p.scrollTop);
   pages.replaceChildren();
   const first=el("div"),list=box("ZA KUPITI");
   S.list.forEach(n=>list.append(row(n,S.done[n]?"done":"",S.done[n]?"✓":"",()=>tick(n))));
   for(let i=S.list.length;i<8;i++){const r=el("div","row empty");r.append(el("span","dot"));list.append(r)}
   first.append(list,el("p","hint",S.list.length?"Dodirni kad staviš u košaricu ♡":"Povuci prstom ulijevo i odaberi što trebaš ♡"));
-  const all=[first,...PAGES.map(boxes=>{
+  const all=[first,...allPages().map(boxes=>{
     const w=el("div");
     boxes.forEach(([id,title,items])=>{
       const b=box(title);
-      [...items,...(S.extra[id]||[])].forEach(n=>{const on=S.list.includes(n);b.append(row(n,on?"on":"",on?"♥":"",()=>pick(n)))});
+      if(S.cats.some(c=>c[0]===id)){
+        const x=el("button","del","×");x.setAttribute("aria-label","Obriši kategoriju: "+title);x.onclick=()=>removeCat(id,title);
+        b.firstChild.append(x);
+      }
+      [...items,...(S.extra[id]||[])].forEach(n=>{
+        const on=S.list.includes(n),r=row(n,on?"on":"",on?"♥":"",()=>pick(n));
+        if(items.includes(n))return b.append(r);
+        const c=el("div","custom"),x=el("button","del","×");x.setAttribute("aria-label","Obriši: "+n);x.onclick=()=>remove(id,n);
+        c.append(r,x);b.append(c);
+      });
       const f=el("form","add"),i=el("input"),p=el("button","","+");
       i.placeholder="dodaj još…";i.maxLength=40;i.setAttribute("aria-label","Nova namirnica: "+title);p.setAttribute("aria-label","Dodaj");
       f.append(i,p);
-      f.onsubmit=e=>{e.preventDefault();add(id,i.value.trim())};
+      f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();i.blur();add(id,v)};
       b.append(f);w.append(b);
     });
     return w;
-  })];
+  }),newCat()];
   all.forEach((c,i)=>{const s=el("section","page");s.append(c);pages.append(s);s.scrollTop=tops[i]||0});
-  pages.scrollLeft=left;
+  nav.replaceChildren(...all.map((_,i)=>{const b=el("button");b.setAttribute("aria-label","Stranica "+(i+1));b.onclick=()=>go(i);return b}));
+  pages.scrollLeft=left;dots();
+  if(typing){const i=pages.querySelector('input[aria-label="'+CSS.escape(typing.getAttribute("aria-label"))+'"]');if(i){i.value=typing.value;i.focus({preventScroll:true})}}
   save();
+}
+function newCat(){
+  const w=el("div"),b=box("NOVA KATEGORIJA"),f=el("form","add"),i=el("input"),p=el("button","","+");
+  i.placeholder="npr. pića";i.maxLength=30;i.setAttribute("aria-label","Naziv nove kategorije");p.setAttribute("aria-label","Dodaj kategoriju");
+  f.append(i,p);
+  f.onsubmit=e=>{e.preventDefault();const t=i.value.trim().toUpperCase();if(!t)return;S.cats.push(["c"+Date.now(),t]);i.blur();render()};
+  b.append(f);w.append(b);return w;
+}
+function removeCat(id,title){
+  if(!confirm("Obrisati kategoriju „"+title+"” i sve njene namirnice?"))return;
+  const gone=S.extra[id]||[];
+  S.list=S.list.filter(n=>!gone.includes(n));gone.forEach(n=>delete S.done[n]);
+  delete S.extra[id];S.cats=S.cats.filter(c=>c[0]!==id);
+  render();check();
 }
 function pick(n){
   if(S.list.includes(n)){S.list=S.list.filter(x=>x!==n);delete S.done[n]}else S.list.push(n);
+  render();check();
+}
+function remove(id,n){
+  S.extra[id]=S.extra[id].filter(x=>x!==n);S.list=S.list.filter(x=>x!==n);delete S.done[n];
   render();check();
 }
 function tick(n){S.done[n]=!S.done[n];render();check()}
@@ -119,19 +173,18 @@ function check(){
 }
 function add(id,n){
   if(!n)return;
-  const known=PAGES.flat().flatMap(([k,,items])=>[...items,...(S.extra[k]||[])]).find(x=>x.toLowerCase()===n.toLowerCase());
+  const known=allPages().flat().flatMap(([k,,items])=>[...items,...(S.extra[k]||[])]).find(x=>x.toLowerCase()===n.toLowerCase());
   if(!known)(S.extra[id]=S.extra[id]||[]).push(n);
   if(!S.list.includes(known||n))S.list.push(known||n);
-  document.activeElement.blur();render();check();
+  render();check();
 }
 
 const go=i=>pages.scrollTo({left:i*pages.clientWidth,behavior:"smooth"});
 const current=()=>Math.round(pages.scrollLeft/pages.clientWidth);
 function dots(){[...nav.children].forEach((b,i)=>b.textContent=i===current()?"♥":"♡")}
-for(let i=0;i<=PAGES.length;i++){const b=el("button");b.setAttribute("aria-label","Stranica "+(i+1));b.onclick=()=>go(i);nav.append(b)}
 pages.onscroll=dots;
 addEventListener("keydown",e=>{if(e.target.tagName!=="INPUT"&&/Arrow(Left|Right)/.test(e.key))go(current()+(e.key==="ArrowRight"?1:-1))});
-render();dots();check();
+render();check();shareUI();startSync();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
 <script>
