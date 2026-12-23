@@ -85,14 +85,16 @@ function startSync(){
 function shareUI(){
   const $=id=>document.getElementById(id),d=$("dlg"),msg=$("msg");
   const open=c=>{writeKod(c);location.href="?k="+c};
+  const leave=()=>confirm(CODE?"Napuštaš listu s kodom "+CODE+". Zapiši kod ako se želiš vratiti. Nastaviti?":"Lista s ovog mobitela više se neće prikazivati. Nastaviti?");
   $("share").onclick=()=>{msg.textContent="";$("mine").hidden=!CODE;$("code").textContent=CODE||"";$("make").textContent=CODE?"Nova prazna lista":"Podijeli ovu listu";d.showModal()};
   $("copy").onclick=async()=>{
     const link=location.origin+location.pathname+"?k="+CODE;
     try{if(navigator.share)await navigator.share({url:link});else{await navigator.clipboard.writeText(link);msg.textContent="Link je kopiran ♡"}}
     catch(e){if(e.name!=="AbortError")msg.textContent=link}
   };
-  $("join").onsubmit=e=>{e.preventDefault();const c=cleanCode($("joincode").value);c?open(c):msg.textContent="Kod ima 8 znakova."};
+  $("join").onsubmit=e=>{e.preventDefault();const c=cleanCode($("joincode").value);if(!c)msg.textContent="Kod ima 8 znakova.";else if(c===CODE||(!CODE&&!S.list.length&&!S.cats.length&&!Object.keys(S.extra).length)||leave())open(c)};
   $("make").onclick=async()=>{
+    if(CODE&&!leave())return;
     const c=newCode(),r=db&&await db.rpc("create_list",{p_code:c});
     if(!r||r.error){msg.textContent="Nije uspjelo. Provjeri vezu.";return}
     // prva podjela: lista s ovog uređaja seli pod novi kod
