@@ -43,4 +43,13 @@ function device(){
   a.run('dropCat("pr");dropCat("c1")');await a.sync();await b.sync();
   assert.strictEqual(items(b,"pr"),null);assert.strictEqual(items(b,"c1"),null);assert.deepStrictEqual(b.S.list,["Sol"]);
   console.log("uređivanje ok");
+  // liste: isto ime u dvije, preimenovanje, brisanje, i da ih stari mobitel (samo flat/unflat) ne obriše
+  a.run('setList("l1","Čišćenje: dom",210);S.cats.push(["c9_l1","KUPAONICA"]);put("c9_l1","Sol");put("c9_l1","Spužva");S.list=["Sol","Spužva"]');await a.sync();await b.sync();
+  assert.strictEqual(b.run('JSON.stringify(lists().map(l=>l.name))'),'["Hrana","Čišćenje: dom"]');
+  assert(!items(b,"c9_l1").includes("Jaja")&&b.run('allPages("h").flat().every(b=>b[0]!=="c9_l1")&&allPages("l1").length===1'));
+  const old=device();old.run("startSync()");await old.sync();old.run('S.list.push("Kruh")');await old.sync();await a.sync();
+  assert.strictEqual(a.run('lists()[1].name'),"Čišćenje: dom");
+  a.run('dropList("l1")');await a.sync();await b.sync();
+  assert.strictEqual(b.run('lists().length'),1);assert.deepStrictEqual(b.S.list,["Sol","Kruh"]);
+  console.log("liste ok");
 })();

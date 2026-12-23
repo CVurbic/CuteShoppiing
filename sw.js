@@ -1,4 +1,4 @@
-const CDN="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",C="shopping-v5",FILES=["./","index.html","sync.js","manifest.json","icon-192.png","icon-512.png"];
+const CDN="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",C="shopping-v6",FILES=["./","index.html","sync.js","manifest.json","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES).then(()=>c.add(CDN).catch(()=>{}))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>// briše stare verzije; samo naše, jer origin mogu dijeliti i druge stranice
  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("shopping-")&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
