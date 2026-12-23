@@ -47,7 +47,7 @@ h1{font-family:'Bodoni Moda',Didot,serif;font-size:clamp(28px,9vw,40px);text-ali
 </style>
 <h1>Shopping Lista</h1>
 <p id="sub">♡ HRANA ♡</p>
-<button id="share">♡ Podijeli listu</button>
+<button id="share" aria-label="Podijeli listu" title="Podijeli listu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button>
 <dialog id="dlg" aria-label="Dijeljenje liste">
  <div id="mine"><p>Kod ove liste</p><b id="code"></b><button id="copy" class="pill">Pošalji link</button></div>
  <form id="join" class="add"><input id="joincode" maxlength="9" placeholder="upiši kod" aria-label="Kod liste" autocapitalize="characters" autocomplete="off"><button aria-label="Otvori listu">→</button></form>
@@ -56,7 +56,10 @@ h1{font-family:'Bodoni Moda',Didot,serif;font-size:clamp(28px,9vw,40px);text-ali
  <form method="dialog"><button class="pill">Zatvori</button></form>
 </dialog>
 <style>
-#share{align-self:center;border:0;background:none;color:inherit;font:inherit;font-size:13px;text-decoration:underline;padding:8px 12px;cursor:pointer}
+#share{position:absolute;top:6px;right:6px;width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:inherit;opacity:.45;cursor:pointer}
+#share:focus-visible{opacity:1}
+#share.off{opacity:1}
+#share.off::after{content:"!";position:absolute;top:2px;right:4px;font-size:14px}
 #dlg{margin:auto;width:min(92vw,360px);border:2px solid var(--ink);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;text-align:center;overflow-wrap:anywhere}
 #dlg::backdrop{background:#87002066}
 #code{display:block;font-size:30px;letter-spacing:.15em;margin:4px 0}

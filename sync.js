@@ -39,7 +39,8 @@ const BASE="shopping-base:"+CODE;
 let db,channel,busy=false,again=false,base={};
 try{base=JSON.parse(localStorage.getItem(BASE))||{}}catch(e){}
 
-const status=t=>{const b=document.getElementById("share");if(b)b.textContent=CODE?"♡ "+CODE+" · "+t:"♡ Podijeli listu"};
+// ikonica je diskretna; "!" se vidi samo kad lista nije sinkronizirana
+const status=t=>{const b=document.getElementById("share");if(!b||!CODE)return;b.title="Lista "+CODE+": "+t;b.setAttribute("aria-label",b.title);b.classList.toggle("off",t==="nije spojeno"||t==="kod ne postoji")};
 
 async function sync(){
   if(!CODE||!db)return;
