@@ -40,10 +40,12 @@ h1{font-family:'Bodoni Moda',Didot,serif;font-size:clamp(28px,9vw,40px);text-ali
 .pop[aria-pressed=true] .dot{animation:pop .2s var(--ease)}
 .done span:last-child{text-decoration-color:currentColor;opacity:.7}
 .empty{cursor:default}
-.custom{display:flex}
-.del{flex:0 0 46px;border:0;border-bottom:1px solid #87002040;background:none;color:inherit;font-size:22px;cursor:pointer}
-.box h2{position:relative;padding:12px 46px;overflow-wrap:anywhere}
-.box h2 .del{position:absolute;right:0;top:0;bottom:0;width:46px;border:0}
+.pen{flex:0 0 22px;display:grid;place-items:center;opacity:.7}
+.box h2{overflow-wrap:anywhere}
+.box h2:has(button){padding:0}
+.box h2 button{display:flex;align-items:center;width:100%;min-height:46px;padding:12px 14px;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer}
+.box h2 button::before{content:"";flex:0 0 22px}
+.box h2 button span:first-child{flex:1;min-width:0}
 .add{display:flex;gap:8px;padding:8px 10px}
 .add input{flex:1;min-width:0;border:1px dashed var(--ink);border-radius:99px;min-height:44px;padding:8px 14px;background:none;color:var(--ink);font:inherit;font-size:16px}
 .add button{flex:0 0 44px;height:44px;border:0;border-radius:50%;background:var(--ink);color:#fff;font-size:22px;cursor:pointer}
@@ -52,6 +54,7 @@ h1{font-family:'Bodoni Moda',Didot,serif;font-size:clamp(28px,9vw,40px);text-ali
 </style>
 <h1>Shopping Lista</h1>
 <p id="sub">♡ HRANA ♡</p>
+<button id="edit"></button>
 <button id="share" aria-label="Podijeli listu" title="Podijeli listu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button>
 <dialog id="dlg" aria-labelledby="dlgh" closedby="any">
  <h2 id="dlgh">Podijeli listu</h2>
@@ -62,28 +65,65 @@ h1{font-family:'Bodoni Moda',Didot,serif;font-size:clamp(28px,9vw,40px);text-ali
  <p id="msg" role="status"></p>
  <form method="dialog"><button class="pill">Zatvori</button></form>
 </dialog>
+<dialog id="ed" aria-labelledby="edh" closedby="any">
+ <h2 id="edh" tabindex="-1" autofocus></h2>
+ <form id="edform">
+  <label class="field">Naziv<input id="edname" autocomplete="off" required></label>
+  <div class="field" id="edcat">Kategorija<details class="pick" id="pick"><summary><span id="picked"></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" id="menu" role="radiogroup" aria-label="Kategorija"></div></details></div>
+  <p id="edmsg" role="status"></p>
+  <div class="acts"><button type="button" id="eddel" class="pill line">Obriši</button><button class="pill">Spremi</button></div>
+  <button type="button" id="edcancel" class="pill quiet">Odustani</button>
+ </form>
+</dialog>
 <style>
-#share{position:absolute;top:6px;right:6px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:inherit;opacity:.7;cursor:pointer}
-#share:focus-visible{opacity:1}
+#share,#edit{position:absolute;top:6px;right:6px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:inherit;opacity:.7;cursor:pointer}
+#edit{right:auto;left:6px;border-radius:50%;font-size:18px}
+#edit.active{opacity:1;background:var(--ink);color:#fff}
+#share:focus-visible,#edit:focus-visible{opacity:1}
 #share.off{opacity:1}
 #share.off::after{content:"!";position:absolute;top:2px;right:4px;font-size:14px}
-#dlg{margin:auto;width:min(92vw,360px);border:2px solid var(--ink);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;text-align:center;overflow-wrap:anywhere}
-#dlg h2{font-size:18px;margin-bottom:4px}
+dialog{margin:auto;width:min(92vw,360px);border:2px solid var(--ink);border-radius:18px;background:var(--card);color:var(--ink);padding:18px;text-align:center;overflow-wrap:anywhere}
+dialog h2{font-size:18px;margin-bottom:4px}
 #dlgh+p{font-size:13px;margin-bottom:10px}
-#dlg,#dlg::backdrop{opacity:0;transition:opacity .15s var(--ease),transform .15s var(--ease),overlay .15s allow-discrete,display .15s allow-discrete}
-#dlg{transform:scale(.95)}
-#dlg::backdrop{background:#87002066}
-#dlg[open],#dlg[open]::backdrop{opacity:1;transform:none;transition-duration:.2s}
-@starting-style{#dlg[open],#dlg[open]::backdrop{opacity:0}#dlg[open]{transform:scale(.95)}}
+dialog,dialog::backdrop{opacity:0;transition:opacity .15s var(--ease),transform .15s var(--ease),overlay .15s allow-discrete,display .15s allow-discrete}
+dialog{transform:scale(.95)}
+dialog::backdrop{background:#87002066}
+dialog[open],dialog[open]::backdrop{opacity:1;transform:none;transition-duration:.2s}
+@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}dialog[open]{transform:scale(.95)}}
 #code{display:block;font-size:30px;letter-spacing:.15em;margin:4px 0}
 .pill{border:0;border-radius:99px;background:var(--ink);color:#fff;font:inherit;min-height:44px;padding:10px 20px;margin:6px 0;cursor:pointer}
+#ed{overflow:visible}
+#edh{outline:none}
+#ed .field{display:block;text-align:left;font-size:13px;margin-top:12px}
+#edname{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 14px;border:1px solid var(--ink);border-radius:99px;background:#fff;color:inherit;font:inherit;font-size:16px}
+.pick{position:relative;margin-top:4px;font-size:14px}
+.pick summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--ink);border-radius:22px;background:#fff;cursor:pointer;list-style:none}
+.pick summary::-webkit-details-marker{display:none}
+.pick summary span{flex:1;min-width:0}
+.pick summary svg{flex:none;transition:transform .15s var(--ease)}
+.pick[open] summary{border-radius:22px 22px 0 0;background:var(--soft)}
+.pick[open] summary svg{transform:rotate(180deg)}
+.menu{position:absolute;z-index:1;left:0;right:0;top:100%;max-height:min(244px,36dvh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--ink);border-top:0;border-radius:0 0 22px 22px;background:#fff;scrollbar-width:none}
+.menu::-webkit-scrollbar{display:none}
+.menu label{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border-bottom:1px solid #87002040}
+.menu label:last-child{border-bottom:0}
+.menu input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.menu label:has(:checked){background:var(--soft)}
+.menu label:has(:focus-visible),.pick summary:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+.menu .dot::after{content:"♥";visibility:hidden}
+.menu :checked+.dot{background:var(--ink);color:#fff}
+.menu :checked+.dot::after{visibility:visible}
+.acts{display:flex;gap:8px;margin-top:8px}
+.acts .pill{flex:1}
+.pill.line{background:none;color:inherit;box-shadow:inset 0 0 0 2px var(--ink)}
+.pill.quiet{background:none;color:inherit}
 </style>
 <button id="install" hidden>⬇ Preuzmi aplikaciju</button>
 <p id="ios" hidden>U Safariju dodirni gumb za dijeljenje, pa „Dodaj na početni zaslon” ♡</p>
 <style>#install{align-self:center;border:0;border-radius:99px;background:var(--ink);color:#fff;font:inherit;min-height:44px;padding:10px 20px;margin-top:8px}#ios{text-align:center;font-size:13px;padding:8px 16px 0}[hidden]{display:none!important}</style>
 <main id="pages"></main>
 <style>
-nav{display:flex;align-self:center;width:224px;flex:none;overflow:hidden;padding:6px 0 10px}
+nav{display:flex;align-self:center;max-width:224px;flex:none;overflow:hidden;padding:6px 0 10px}
 nav button{border:0;background:none;color:var(--ink);font-size:18px;flex:0 0 32px;height:44px;cursor:pointer}
 nav button.edge{transform:scale(.6)}
 #party{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;background:#fbd3dae6;text-align:center;font-size:22px;padding:24px;visibility:hidden;opacity:0;transition:opacity .2s var(--ease),visibility .2s}
@@ -113,11 +153,42 @@ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 if(window.claude?.hot?.data?.list)S=window.claude.hot.data;
 window.claude?.hot?.snapshot?.(()=>S);
 S.cats=S.cats||[];
-const allPages=()=>[...PAGES,...S.cats.map(([id,title])=>[[id,title,[]]])];
+const builtin=id=>PAGES.flat().find(b=>b[0]===id);
+// ugrađeno se ne može obrisati iz koda, pa se skriva: S.extra.hidden = namirnice, S.extra.hiddencats = kategorije.
+// U S.extra su da prolaze kroz sync kao i sve ostalo. Zapis u S.cats s id-om ugrađene kategorije je njen novi naziv.
+const allPages=()=>{
+  const hidden=S.extra.hidden||[],gone=S.extra.hiddencats||[],names=new Map(S.cats);
+  return [...PAGES,...S.cats.filter(c=>!builtin(c[0])).map(([id,t])=>[[id,t,[]]])]
+    .map(p=>p.filter(([id])=>!gone.includes(id)).map(([id,t,items])=>[id,names.get(id)||t,[...new Set([...items.filter(n=>!hidden.includes(n)),...(S.extra[id]||[])])]]))
+    .filter(p=>p.length);
+};
+const find=n=>allPages().flat().find(b=>b[2].some(x=>x.toLowerCase()===n.toLowerCase()));
+const put=(id,n)=>{const a=S.extra[id]=S.extra[id]||[];if(!a.includes(n))a.push(n)};
+function drop(id,n){
+  if(S.extra[id])S.extra[id]=S.extra[id].filter(x=>x!==n);
+  if(builtin(id)?.[2].includes(n))put("hidden",n);
+}
+// novi naziv i/ili kategorija; mjesto i kvačica na listi za kupiti ostaju
+function change(id,n,to,name){
+  if(id===to&&n===name)return;
+  const a=S.extra[id]||[],at=a.indexOf(n);
+  if(id===to&&at>=0)a[at]=name;else{drop(id,n);put(to,name)}
+  if(n===name)return;
+  S.list=[...new Set(S.list.map(x=>x===n?name:x))];
+  if(S.done[n])S.done[name]=true;
+  delete S.done[n];
+}
+function rename(id,title){const c=S.cats.find(c=>c[0]===id);if(c)c[1]=title;else S.cats.push([id,title])}
+function dropCat(id){
+  const gone=allPages().flat().find(b=>b[0]===id)?.[2]||[];
+  S.list=S.list.filter(n=>!gone.includes(n));gone.forEach(n=>delete S.done[n]);
+  delete S.extra[id];S.cats=S.cats.filter(c=>c[0]!==id);
+  if(builtin(id))put("hiddencats",id);
+}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushSoon()};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const pages=document.getElementById("pages"),nav=document.getElementById("nav"),party=document.getElementById("party"),toast=document.getElementById("toast");
-let timer,partyTimer,toastTimer,lastTicked;
+let timer,partyTimer,toastTimer,lastTicked,editing=false;
 
 // prepiše novo stanje u postojeće elemente (po data-k), da fokus, unos, scroll i prijelazi ostanu
 function morph(a,b){
@@ -143,6 +214,12 @@ function row(name,cls,mark,tap){
   b.setAttribute("aria-pressed",!!mark);b.dataset.k=name;
   b.onclick=e=>{const t=e.currentTarget;tap();t.classList.add("pop")};return b;
 }
+const PEN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>';
+const pen=()=>{const p=el("span","pen");p.innerHTML=PEN;return p};
+function editRow(id,n){
+  const b=el("button","row");b.append(pen(),el("span","",n));
+  b.setAttribute("aria-label","Uredi: "+n);b.dataset.k=n;b.onclick=()=>editItem(id,n);return b;
+}
 function box(id,title){const d=el("div","box");d.dataset.k=id;d.append(el("h2","",title));return d}
 
 // ukinute kategorije sele svoje namirnice; poziva se iz render() jer ih sync s drugog mobitela može vratiti
@@ -152,22 +229,20 @@ function migrate(){
 function render(){
   migrate();
   const first=el("div"),list=box("list","ZA KUPITI");
-  S.list.forEach(n=>list.append(row(n,S.done[n]?"done":"",S.done[n]?"✓":"",()=>tick(n))));
+  S.list.forEach(n=>list.append(editing&&find(n)?editRow(find(n)[0],n):row(n,S.done[n]?"done":"",S.done[n]?"✓":"",()=>tick(n))));
   for(let i=S.list.length;i<8;i++){const r=el("div","row empty");r.append(el("span","dot"));list.append(r)}
-  first.append(list,el("p","hint",S.list.length?"Dodirni kad staviš u košaricu ♡":"Povuci prstom ulijevo i odaberi što trebaš ♡"));
+  first.append(list,el("p","hint",editing?"Dodirni što želiš urediti ♡":S.list.length?"Dodirni kad staviš u košaricu ♡":"Povuci prstom ulijevo i odaberi što trebaš ♡"));
   const all=[first,...allPages().map(boxes=>{
     const w=el("div");
     boxes.forEach(([id,title,items])=>{
       const b=box(id,title);
-      if(S.cats.some(c=>c[0]===id)){
-        const x=el("button","del","×");x.setAttribute("aria-label","Obriši kategoriju: "+title);x.onclick=()=>removeCat(id,title);
-        b.firstChild.append(x);
+      if(editing){
+        const t=el("button");t.append(el("span","",title),pen());t.setAttribute("aria-label","Uredi kategoriju: "+title);t.onclick=()=>editCat(id,title);
+        b.firstChild.replaceChildren(t);
       }
-      [...items,...(S.extra[id]||[])].forEach(n=>{
-        const on=S.list.includes(n),r=row(n,on?"on":"",on?"♥":"",()=>pick(n));
-        if(items.includes(n))return b.append(r);
-        const c=el("div","custom"),x=el("button","del","×");c.dataset.k=n;x.setAttribute("aria-label","Obriši: "+n);x.onclick=()=>remove(id,n);
-        c.append(r,x);b.append(c);
+      items.forEach(n=>{
+        const on=S.list.includes(n);
+        b.append(editing?editRow(id,n):row(n,on?"on":"",on?"♥":"",()=>pick(n)));
       });
       const f=el("form","add"),i=el("input"),p=el("button","","+");
       i.placeholder="dodaj još…";i.maxLength=40;i.setAttribute("aria-label","Nova namirnica: "+title);p.setAttribute("aria-label","Dodaj");
@@ -190,12 +265,49 @@ function newCat(){
   f.onsubmit=e=>{e.preventDefault();const form=e.currentTarget,inp=form.querySelector("input"),t=inp.value.trim().toUpperCase();if(!t)return;S.cats.push(["c"+Date.now(),t]);form.reset();inp.blur();render()};
   b.append(f);w.append(b);return w;
 }
-function removeCat(id,title){
-  if(!confirm("Obrisati kategoriju „"+title+"” i sve njene namirnice?"))return;
-  const gone=S.extra[id]||[];
-  S.list=S.list.filter(n=>!gone.includes(n));gone.forEach(n=>delete S.done[n]);
-  delete S.extra[id];S.cats=S.cats.filter(c=>c[0]!==id);
-  render();check();
+const $=id=>document.getElementById(id),ed=$("ed");
+let saveEdit;
+function openEdit(title,name,max,cat,onsave,ondelete){
+  $("edh").textContent=title;$("edname").value=name;$("edname").maxLength=max;$("edmsg").textContent="";
+  $("edcat").hidden=!cat;$("pick").open=false;
+  $("menu").replaceChildren(...(cat?allPages().flat():[]).map(([id,t])=>{
+    const l=el("label"),r=el("input");r.type="radio";r.name="cat";r.value=id;r.checked=id===cat;
+    if(r.checked)$("picked").textContent=t;
+    r.onchange=()=>$("picked").textContent=t;
+    l.append(r,el("span","dot"),el("span","",t));return l;
+  }));
+  saveEdit=onsave;$("eddel").onclick=ondelete;ed.showModal();
+}
+function editItem(id,n){
+  openEdit("Uredi namirnicu",n,40,id,(name,to)=>{
+    const same=find(name);
+    if(same&&name.toLowerCase()!==n.toLowerCase())return "Već postoji u: "+same[1];
+    change(id,n,to,name);
+  },()=>{ed.close();remove(id,n)});
+}
+function editCat(id,title){
+  openEdit("Uredi kategoriju",title,30,null,name=>{name=name.toUpperCase();if(name!==title)rename(id,name)},()=>{
+    if(!confirm("Obrisati kategoriju „"+title+"” i sve njene namirnice?"))return;
+    ed.close();dropCat(id);render();check();
+  });
+}
+$("edform").onsubmit=e=>{
+  e.preventDefault();const name=$("edname").value.trim();if(!name)return;
+  const error=saveEdit(name,$("menu").querySelector(":checked")?.value);
+  if(error){$("edmsg").textContent=error;return}
+  ed.close();render();check();
+};
+$("edcancel").onclick=()=>ed.close();
+$("pick").ontoggle=()=>{if($("pick").open)$("menu").querySelector(":checked")?.scrollIntoView({block:"nearest"})};
+ed.addEventListener("click",e=>{
+  // detail>0 je pravi dodir; strelice na tipkovnici mijenjaju odabir bez zatvaranja
+  if(!$("pick").contains(e.target)||(e.target.name==="cat"&&e.detail>0))$("pick").open=false;
+});
+$("edit").onclick=()=>{editing=!editing;editUI();render()};
+function editUI(){
+  const b=$("edit");b.innerHTML=editing?"✓":PEN;b.classList.toggle("active",editing);
+  b.title=editing?"Završi uređivanje":"Uredi listu";b.setAttribute("aria-label",b.title);
+  $("sub").textContent=editing?"UREĐIVANJE":"♡ HRANA ♡";
 }
 function pick(n){
   if(S.list.includes(n)){S.list=S.list.filter(x=>x!==n);delete S.done[n]}else S.list.push(n);
@@ -203,12 +315,13 @@ function pick(n){
 }
 // shortcut: vraća se samo zadnje obrisano; stog tek ako zatreba
 function remove(id,n){
-  const at=S.extra[id].indexOf(n),listed=S.list.indexOf(n),done=S.done[n];
-  S.extra[id]=S.extra[id].filter(x=>x!==n);S.list=S.list.filter(x=>x!==n);delete S.done[n];
+  const at=(S.extra[id]||[]).indexOf(n),listed=S.list.indexOf(n),done=S.done[n];
+  drop(id,n);S.list=S.list.filter(x=>x!==n);delete S.done[n];
   render();check();
   toast.querySelector("span").textContent="Obrisano: "+n;
   toast.querySelector("button").onclick=()=>{
-    const a=S.extra[id]=S.extra[id]||[];if(!a.includes(n))a.splice(at,0,n);
+    if(at<0)S.extra.hidden=(S.extra.hidden||[]).filter(x=>x!==n);
+    else{const a=S.extra[id]=S.extra[id]||[];if(!a.includes(n))a.splice(at,0,n)}
     if(listed>=0&&!S.list.includes(n)){S.list.splice(listed,0,n);if(done)S.done[n]=true}
     toast.classList.remove("show");render();check();
   };
@@ -232,8 +345,8 @@ function check(){
 party.onclick=()=>party.classList.remove("show");
 function add(id,n){
   if(!n)return;
-  const known=allPages().flat().flatMap(([k,,items])=>[...items,...(S.extra[k]||[])]).find(x=>x.toLowerCase()===n.toLowerCase());
-  if(!known)(S.extra[id]=S.extra[id]||[]).push(n);
+  const known=allPages().flat().flatMap(b=>b[2]).find(x=>x.toLowerCase()===n.toLowerCase());
+  if(!known)put(id,n);
   if(!S.list.includes(known||n))S.list.push(known||n);
   render();check();
 }
@@ -251,7 +364,7 @@ function dots(){
 }
 pages.onscroll=dots;
 addEventListener("keydown",e=>{if(e.target.tagName!=="INPUT"&&/Arrow(Left|Right)/.test(e.key))go(current()+(e.key==="ArrowRight"?1:-1))});
-render();check();shareUI();startSync();
+editUI();render();check();shareUI();startSync();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
 <script>

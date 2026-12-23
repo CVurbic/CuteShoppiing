@@ -28,4 +28,19 @@ function device(){
   offline=false;b.run('S.list.push("Kruh")');await b.sync();await a.sync();await b.sync();
   assert.deepStrictEqual(b.S.list,["Cola: 2l","Ulje","Kruh"]);assert.deepStrictEqual(a.S,b.S);
   console.log("sync ok");
+  // uređivanje: ugrađeno i vlastito, i na drugom mobitelu
+  const html=require("fs").readFileSync(__dirname+"/index.html","utf8");
+  const edit=html.slice(html.indexOf("const PAGES="),html.indexOf("const KEY="))+html.slice(html.indexOf("const builtin="),html.indexOf("const save="));
+  a.run(edit);b.run(edit);
+  const items=(d,id)=>JSON.parse(d.run(`JSON.stringify(allPages().flat().find(b=>b[0]==="${id}")?.[2]??null)`));
+  a.run('S.list=["Sol","Jaja","Tofu"];S.done={Jaja:true};change("pr","Jaja","tu","Jaja M");change("c1","Cola: 2l","c1","Fanta");rename("pr","MESO");drop("vp","Limun")');
+  await a.sync();await b.sync();
+  assert.deepStrictEqual(a.S.list,["Sol","Jaja M","Tofu"]);assert.deepStrictEqual(a.S.done,{"Jaja M":true});
+  assert(!items(b,"pr").includes("Jaja")&&items(b,"tu").includes("Jaja M")&&!items(b,"vp").includes("Limun"));
+  assert.deepStrictEqual(items(b,"c1"),["Fanta"]);
+  assert.strictEqual(b.run('allPages().flat().find(b=>b[0]==="pr")[1]'),"MESO");
+  a.run('change("tu","Jaja M","pr","Jaja")');assert(items(a,"pr").includes("Jaja"));
+  a.run('dropCat("pr");dropCat("c1")');await a.sync();await b.sync();
+  assert.strictEqual(items(b,"pr"),null);assert.strictEqual(items(b,"c1"),null);assert.deepStrictEqual(b.S.list,["Sol"]);
+  console.log("uređivanje ok");
 })();
