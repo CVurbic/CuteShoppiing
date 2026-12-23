@@ -318,7 +318,7 @@ function newCat(){
   const w=el("div"),b=box("new","NOVA KATEGORIJA"),f=el("form","add"),i=el("input"),p=el("button","","+");
   i.placeholder="npr. pića";i.maxLength=30;i.setAttribute("aria-label","Naziv nove kategorije");p.setAttribute("aria-label","Dodaj kategoriju");
   f.append(i,p);
-  f.onsubmit=e=>{e.preventDefault();const form=e.currentTarget,inp=form.querySelector("input"),t=inp.value.trim().toUpperCase();if(!t)return;const l=listOf().id;S.cats.push(["c"+Date.now()+(l==="h"?"":"_"+l),t]);form.reset();inp.blur();render()};
+  f.onsubmit=e=>{e.preventDefault();const form=e.currentTarget,inp=form.querySelector("input"),t=inp.value.trim().toUpperCase();if(!t)return inp.focus();const l=listOf().id;S.cats.push(["c"+Date.now()+(l==="h"?"":"_"+l),t]);form.reset();inp.blur();render()};
   b.append(f);w.append(b);return w;
 }
 const $=id=>document.getElementById(id),ed=$("ed");
