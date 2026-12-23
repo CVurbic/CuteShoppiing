@@ -32,7 +32,7 @@ h1{font-family:'Bodoni Moda',Didot,serif;font-size:clamp(28px,9vw,40px);text-ali
 .box{background:var(--card);border:2px solid var(--ink);border-radius:18px;margin-bottom:14px;overflow:hidden}
 .box h2{font-size:15px;text-align:center;padding:12px;letter-spacing:.08em;border-bottom:1px solid var(--ink);background:var(--soft)}
 .row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 14px;border:0;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:none;color:inherit;font:inherit;text-align:left;text-transform:uppercase;cursor:pointer}
-.row span:last-child{min-width:0;overflow-wrap:anywhere;text-decoration:line-through transparent;transition:opacity .15s var(--ease),text-decoration-color .15s var(--ease)}
+.row span+span{min-width:0;overflow-wrap:anywhere;text-decoration:line-through transparent;transition:opacity .15s var(--ease),text-decoration-color .15s var(--ease)}
 .row:not(.empty):active{transform:none;background:var(--bg)}
 .dot{flex:0 0 22px;height:22px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1}
 .on{background:var(--soft)}
